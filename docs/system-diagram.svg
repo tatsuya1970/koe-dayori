@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 780" width="1320" height="780" role="img" aria-labelledby="t d">
+  <title id="t">声だより システム構成</title>
+  <desc id="d">黒電話のフックスイッチとスピーカーフォンにつないだ Raspberry Pi 5 が、SORACOM の LTE（または Wi-Fi）で Claude API と LINE につながり、親と家族のLINEグループをむすぶ。</desc>
+  <style>
+    svg { --bg:#ffffff; --region:#f2f4f6; --box:#ffffff; --ink:#1f242b; --sub:#5b6570; --line:#9aa3ad; --send:#2b6cb0; --send-soft:#e6f0fa; --mail:#d0702a; --mail-soft:#fbeee3; --net:#e3e9ef; }
+    text { font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif; fill:var(--ink); }
+    .bg { fill:var(--bg); }
+    .h1 { font-size:28px; font-weight:700; }
+    .h1sub { font-size:15px; fill:var(--sub); }
+    .region { fill:var(--region); stroke:none; }
+    .rlabel { font-size:15px; font-weight:700; fill:var(--sub); letter-spacing:.04em; }
+    .box { fill:var(--box); stroke:var(--line); stroke-width:1.5; }
+    .phone { fill:none; stroke:var(--ink); stroke-width:2; stroke-dasharray:7 5; }
+    .pi { fill:var(--box); stroke:var(--ink); stroke-width:2.2; }
+    .title { font-size:17px; font-weight:700; }
+    .t { font-size:14px; }
+    .s { font-size:12.5px; fill:var(--sub); }
+    .lab { font-size:12.5px; font-weight:700; }
+    .lab.send { fill:var(--send); }
+    .lab.mail { fill:var(--mail); }
+    .lab.dev { fill:var(--sub); font-weight:400; }
+    .pill-send { fill:var(--send-soft); stroke:var(--send); stroke-width:1.2; }
+    .pill-mail { fill:var(--mail-soft); stroke:var(--mail); stroke-width:1.2; }
+    .net { fill:var(--net); }
+    .nettext { font-size:14px; font-weight:700; fill:var(--sub); letter-spacing:.08em; }
+    .f-send { fill:none; stroke:var(--send); stroke-width:2.6; }
+    .f-mail { fill:none; stroke:var(--mail); stroke-width:2.6; }
+    .f-dev { fill:none; stroke:var(--line); stroke-width:2; }
+    .f-ts { fill:none; stroke:var(--line); stroke-width:1.6; stroke-dasharray:5 4; }
+    .m-send { fill:var(--send); } .m-mail { fill:var(--mail); } .m-dev { fill:var(--line); }
+    .person { fill:var(--sub); }
+    .lte { fill:var(--ink); }
+    .ltetext { fill:var(--bg); font-size:13px; font-weight:700; }
+  </style>
+  <defs>
+    <marker id="a-send" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="m-send" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="a-mail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="m-mail" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="a-dev" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="m-dev" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1320" height="780"/>
+
+  <!-- 見出し -->
+  <text class="h1" x="24" y="46">声だより システム構成</text>
+  <text class="h1sub" x="340" y="46">受話器を取って話すだけ。Wi-Fiのない家でも LTE でつながる（2026-11 SORACOM 対応）</text>
+
+  <!-- 実家 -->
+  <rect class="region" x="24" y="76" width="606" height="642" rx="14"/>
+  <text class="rlabel" x="44" y="104">実家（スマホなし・Wi-Fiなし）</text>
+
+  <!-- 親 -->
+  <circle class="person" cx="92" cy="270" r="20"/>
+  <path class="person" d="M58 336c0-24 15-40 34-40s34 16 34 40z"/>
+  <text class="title" x="92" y="366" text-anchor="middle">親</text>
+  <text class="s" x="92" y="386" text-anchor="middle">スマホを</text>
+  <text class="s" x="92" y="403" text-anchor="middle">持たない</text>
+
+  <!-- 黒電話 -->
+  <rect class="box" x="186" y="162" width="192" height="128" rx="8" style="stroke:var(--ink);stroke-width:2"/>
+  <text class="title" x="202" y="190">黒電話（ダイヤル式）</text>
+  <text class="t" x="202" y="222">受話器を取る・置く</text>
+  <text class="s" x="202" y="250">使うのはフックスイッチだけ</text>
+  <text class="s" x="202" y="270">取ったら録音／置いたら送る</text>
+
+  <!-- スピーカーフォン -->
+  <rect class="box" x="186" y="322" width="192" height="132" rx="8"/>
+  <text class="title" x="202" y="350">スピーカーフォン</text>
+  <text class="t" x="202" y="378">マイク・スピーカー</text>
+  <text class="s" x="202" y="404">話す声を拾う</text>
+  <text class="s" x="202" y="422">お便りの読み上げ</text>
+  <text class="s" x="202" y="440">新着のチャイム「ポーン」</text>
+
+  <!-- Pi -->
+  <rect class="pi" x="420" y="162" width="186" height="292" rx="10"/>
+  <text class="title" x="436" y="190">Raspberry Pi 5</text>
+  <text class="t" x="436" y="226">声 → 文字</text>
+  <text class="s" x="436" y="246">faster-whisper</text>
+  <text class="t" x="436" y="284">読み上げ</text>
+  <text class="s" x="436" y="304">Open JTalk</text>
+  <text class="t" x="436" y="342">お便りを貯めて</text>
+  <text class="t" x="436" y="362">受話器を取ったら再生</text>
+  <text class="s" x="436" y="400">電源を入れれば自動で起動</text>
+  <text class="s" x="436" y="420">切れても自動で復帰</text>
+
+  <!-- 親 → 黒電話、親 ↔ スピーカーフォン -->
+  <path class="f-dev" d="M120 252L182 226" marker-end="url(#a-dev)"/>
+  <text class="lab dev" x="140" y="222" text-anchor="middle">取る・置く</text>
+  <path class="f-dev" d="M128 340L182 388" marker-start="url(#a-dev)" marker-end="url(#a-dev)"/>
+  <text class="lab dev" x="168" y="336" text-anchor="middle">話す</text>
+  <text class="lab dev" x="168" y="352" text-anchor="middle">聞く</text>
+  <!-- 黒電話 → Pi -->
+  <path class="f-dev" d="M380 226H416" marker-end="url(#a-dev)"/>
+  <text class="lab dev" x="399" y="246" text-anchor="middle">GPIO</text>
+  <!-- スピーカーフォン ↔ Pi -->
+  <path class="f-dev" d="M380 388H416" marker-start="url(#a-dev)" marker-end="url(#a-dev)"/>
+  <text class="lab dev" x="399" y="408" text-anchor="middle">USB</text>
+
+  <!-- モニター -->
+  <rect class="box" x="410" y="506" width="178" height="78" rx="8"/>
+  <text class="title" x="426" y="534">HDMI モニター</text>
+  <text class="s" x="426" y="560">知らせ・本文・写真</text>
+  <path class="f-mail" d="M512 456V502" marker-end="url(#a-mail)"/>
+
+  <!-- LTE ドングル -->
+  <rect class="lte" x="190" y="620" width="420" height="78" rx="8"/>
+  <text class="ltetext" x="208" y="648" style="font-size:15px">SORACOM Onyx（LTE ドングル）＋ IoT SIM</text>
+  <text class="ltetext" x="208" y="674" style="font-weight:400">挿している間は LTE を優先、抜けば自動で Wi-Fi に戻る</text>
+  <path class="f-dev" d="M598 456V618"/>
+  <text class="lab dev" x="592" y="610" text-anchor="end">USB</text>
+
+  <!-- 通信の帯 -->
+  <rect class="net" x="646" y="76" width="58" height="642" rx="10"/>
+  <text class="nettext" x="675" y="104" text-anchor="middle">通信</text>
+  <text class="s" x="675" y="128" text-anchor="middle">LTE</text>
+  <text class="s" x="675" y="146" text-anchor="middle">Wi-Fi</text>
+  <path class="f-dev" d="M612 659H644" style="stroke:var(--ink);stroke-width:3"/>
+
+  <!-- クラウド -->
+  <text class="rlabel" x="724" y="104">クラウド</text>
+
+  <rect class="box" x="724" y="120" width="330" height="236" rx="10"/>
+  <text class="title" x="742" y="150">Claude API</text>
+  <text class="s" x="850" y="150">役割ごとに呼び分ける</text>
+  <rect class="pill-send" x="740" y="166" width="298" height="34" rx="17"/>
+  <text class="t" x="758" y="188">要約（家族向けに 2〜3 行）</text>
+  <rect class="pill-send" x="740" y="206" width="298" height="34" rx="17"/>
+  <text class="t" x="758" y="228">緊急度の判定（高・中・低）</text>
+  <text class="lab send" x="1024" y="228" text-anchor="end">要約と並列</text>
+  <rect class="pill-mail" x="740" y="262" width="298" height="34" rx="17"/>
+  <text class="t" x="758" y="284">親が聞きやすい言葉への言い換え</text>
+  <rect class="pill-mail" x="740" y="302" width="298" height="34" rx="17"/>
+  <text class="t" x="758" y="324">写真の説明</text>
+
+  <rect class="box" x="724" y="394" width="330" height="84" rx="10"/>
+  <text class="title" x="742" y="424">LINE Messaging API</text>
+  <text class="s" x="742" y="450">公式アカウントが家族のグループにいる</text>
+
+  <rect class="box" x="724" y="530" width="330" height="72" rx="10"/>
+  <text class="title" x="742" y="560">Cloudflare Tunnel</text>
+  <text class="s" x="742" y="584">家族の返信（Webhook）の受け口</text>
+
+  <rect class="box" x="724" y="634" width="330" height="56" rx="10" style="stroke-dasharray:5 4"/>
+  <text class="t" x="742" y="667">Tailscale　<tspan class="s">遠隔保守の SSH</tspan></text>
+
+  <!-- 家族 -->
+  <rect class="region" x="1096" y="76" width="200" height="642" rx="14"/>
+  <text class="rlabel" x="1116" y="104">離れて住む家族</text>
+  <circle class="person" cx="1166" cy="356" r="16"/>
+  <path class="person" d="M1140 408c0-20 12-32 26-32s26 12 26 32z"/>
+  <circle class="person" cx="1226" cy="356" r="16"/>
+  <path class="person" d="M1200 408c0-20 12-32 26-32s26 12 26 32z"/>
+  <rect class="box" x="1112" y="422" width="168" height="72" rx="10"/>
+  <text class="title" x="1196" y="452" text-anchor="middle">LINE グループ</text>
+  <text class="s" x="1196" y="476" text-anchor="middle">スマホで読む・返す</text>
+
+  <!-- 送る：親 → 家族 -->
+  <path class="f-send" d="M608 186H736" marker-end="url(#a-send)"/>
+  <text class="lab send" x="616" y="178">文字起こし</text>
+  <path class="f-send" d="M820 358V390" marker-end="url(#a-send)"/>
+  <text class="lab send" x="828" y="380">要点・緊急度</text>
+  <path class="f-send" d="M1056 430H1108" marker-end="url(#a-send)"/>
+  <text class="lab send" x="1082" y="420" text-anchor="middle">通知</text>
+
+  <!-- お便り：家族 → 親 -->
+  <path class="f-mail" d="M1110 466H1058" marker-end="url(#a-mail)"/>
+  <text class="lab mail" x="1082" y="486" text-anchor="middle">返信</text>
+  <text class="lab mail" x="1082" y="502" text-anchor="middle">写真</text>
+  <path class="f-mail" d="M960 480V526" marker-end="url(#a-mail)"/>
+  <text class="lab mail" x="968" y="508">Webhook</text>
+  <path class="f-mail" d="M722 566H675V430H610" marker-end="url(#a-mail)"/>
+  <path class="f-mail" d="M610 290H736" marker-start="url(#a-mail)" marker-end="url(#a-mail)"/>
+  <text class="lab mail" x="616" y="282">言い換え</text>
+
+  <!-- 凡例 -->
+  <path class="f-send" d="M24 748H64" marker-end="url(#a-send)"/>
+  <text class="t" x="74" y="753">送る（親 → 家族）</text>
+  <path class="f-mail" d="M234 748H274" marker-end="url(#a-mail)"/>
+  <text class="t" x="284" y="753">お便り（家族 → 親）</text>
+  <path class="f-dev" d="M454 748H494" marker-end="url(#a-dev)"/>
+  <text class="t" x="504" y="753">機器のつながり</text>
+  <text class="s" x="1296" y="753" text-anchor="end">Takemura Tech Lab</text>
+</svg>
