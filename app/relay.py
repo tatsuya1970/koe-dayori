@@ -15,9 +15,12 @@ Pi は外へ出ていく通信だけで済む。Pi が止まっていても、�
 
 import json
 import logging
+import socket
+import ssl
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from app import config, inbox, webhook
@@ -47,6 +50,21 @@ def _request(path, method="GET", data=None, timeout=20):
         raise RelayError(f"relay {e.code} {path}") from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise RelayError(f"relay につながりません: {e}") from e
+
+
+def _open_ws_socket(url, timeout=20):
+    """WebSocket 用の接続を開く。IPv6 が届かなければ IPv4 を試す。
+
+    websocket-client は「No route to host」（EHOSTUNREACH）が出ると次の宛先を試さずに諦める。
+    IPv6 の経路を配るのに実際には外へ出られない回線（12/4、自宅の Wi-Fi）でつながらなかったので、
+    宛先を順に試す socket.create_connection で開いてから渡す。
+    """
+    u = urllib.parse.urlsplit(url)
+    secure = u.scheme == "wss"
+    sock = socket.create_connection((u.hostname, u.port or (443 if secure else 80)), timeout=timeout)
+    if secure:
+        sock = ssl.create_default_context().wrap_socket(sock, server_hostname=u.hostname)
+    return sock
 
 
 def _save_image(item):
@@ -152,8 +170,16 @@ class Relay:
         wait = RECONNECT_MIN
         while not self._stop:
             opened = time.monotonic()
+            try:
+                sock = _open_ws_socket(url)
+            except OSError as e:
+                log.warning("クラウドとの WebSocket: %s", e)
+                time.sleep(wait)
+                wait = min(wait * 2, RECONNECT_MAX)
+                continue
             self._ws = websocket.WebSocketApp(
                 url,
+                socket=sock,
                 header=[f"Authorization: Bearer {config.RELAY_TOKEN}"],
                 on_open=self._on_open,
                 on_message=self._on_message,
