@@ -236,6 +236,20 @@
   - 写真のお便りの扱い（Workers が LINE から画像を取るか、Pi が取るか）も U31 で決める
 - **変わらないもの**：遠隔 SSH は Tailscale のまま。言い換え・読み上げなど、受け取ったあとの処理は Pi のまま
 
+## 切り替え：LINE の受け口を Cloudflare Workers にした（2026-12-04）
+
+- **きっかけ**：12/4 朝、LINE から送ったお便りが Pi に届かなかった。Pi は 11/22 から電源が切れていて、08:52 に起動したばかりだった。LINE には 11/22 の古い Quick Tunnel の URL が残っていた。受け口は1回目の接続に失敗し、08:55:30 に新しい URL を登録し直した。それより前に送ったお便りは失われた。**起動の途中や止まっているあいだに送ると消える**のは Quick Tunnel 方式の弱点なので、12月の試作機を待たずに D29 に切り替えた（本人判断）
+- **やったこと**（Mac の Claude Code から、Tailscale 経由で SSH）：
+  - Workers（`relay/`）を `https://koe-relay.tatsuya-takemura.workers.dev` に配備した。秘密（`LINE_CHANNEL_SECRET`・`LINE_CHANNEL_ACCESS_TOKEN`・`LINE_GROUP_ID`・`RELAY_TOKEN`）は、Pi の `.env` から ssh で `wrangler secret put` に流し込み、画面にもチャットにも出していない。合言葉は Pi で `secrets.token_urlsafe(32)` で作った
+  - Pi の `.env` に `KOE_RELAY_URL`・`KOE_RELAY_TOKEN`・`KOE_INBOX_MODE=relay` を足した（元は `.env.bak-20261204`）。`koe-tunnel` は止めて disable した
+  - 確かめたこと：署名なしの `/callback` は 403、合言葉なしの `/events` は 401。Pi が relay 方式に切り替わる前に Workers に送った試しのお便りが、切り替え後に届いて受話器で再生できた（**Pi が取りに行っていないあいだのお便りも失われない**）
+- **つまずいたこと**：
+  - 試しの道具（`tools/fake_line_event.py`）が 403 で断られた。Cloudflare が `Python-urllib` と名乗る通信を入り口で断るため（error 1010）。`User-Agent: koe-dayori` にした。`app/relay.py` は最初からそう名乗っている
+  - WebSocket が `[Errno 113] No route to host` でつながらなかった。自宅の Wi-Fi は IPv6 の経路を配るが、IPv6 では外へ出られない。websocket-client は EHOSTUNREACH が出ると IPv4 を試さずに諦める。`app/relay.py` で接続を `socket.create_connection`（宛先を順に試す）で開いて渡すようにした。直したあとは LTE の IPv4 でつながった
+  - HTTPS の取り出しも、IPv6 で約20秒待ってから IPv4 に回るので、送ってから受け取るまで約21秒かかる。実家（LTE だけ、IPv4 だけ）では起きない。自宅でも縮めるなら、Pi の `/etc/gai.conf` に `precedence ::ffff:0:0/96 100` を足して IPv4 を先にする（sudo が要るので未対応）
+- **残ること**：Pi が7日より長く止まると、貯めたお便りは消える（`RETENTION_DAYS`）。Workers 自体が止まったときのお便りは失われる。Pi が止まっているあいだ、家族には「まだ届いていない」ことが伝わらない
+- **戻し方**：Pi の `.env` を `KOE_INBOX_MODE=tunnel` にし、`systemctl --user enable --now koe-tunnel` と `systemctl --user restart koe-dayori`。`app/tunnel.py` が LINE の Webhook URL を trycloudflare に書き戻す
+
 ## 応募内容（原文）
 
 スマホを持たない高齢の親との連絡兼見守りガジェットを作ります。
