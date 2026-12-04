@@ -246,7 +246,7 @@
 - **つまずいたこと**：
   - 試しの道具（`tools/fake_line_event.py`）が 403 で断られた。Cloudflare が `Python-urllib` と名乗る通信を入り口で断るため（error 1010）。`User-Agent: koe-dayori` にした。`app/relay.py` は最初からそう名乗っている
   - WebSocket が `[Errno 113] No route to host` でつながらなかった。自宅の Wi-Fi は IPv6 の経路を配るが、IPv6 では外へ出られない。websocket-client は EHOSTUNREACH が出ると IPv4 を試さずに諦める。`app/relay.py` で接続を `socket.create_connection`（宛先を順に試す）で開いて渡すようにした。直したあとは LTE の IPv4 でつながった
-  - HTTPS の取り出しも、IPv6 で約20秒待ってから IPv4 に回るので、送ってから受け取るまで約21秒かかる。実家（LTE だけ、IPv4 だけ）では起きない。自宅でも縮めるなら、Pi の `/etc/gai.conf` に `precedence ::ffff:0:0/96 100` を足して IPv4 を先にする（sudo が要るので未対応）
+  - HTTPS の取り出しも、IPv6 で約20秒待ってから IPv4 に回るので、送ってから受け取るまで約21秒かかる。実家（LTE だけ、IPv4 だけ）では起きない。**→ 09:31 直した（本人指示「Wi-Fi ではなく LTE を優先」）**：IPv4 は前から LTE が優先（metric 50 ＜ Wi-Fi 600）だったが、Wi-Fi の IPv6 は NetworkManager では `ignore` でも、カーネルがルーターの広告（RA）から経路を受け取っていた。本人が `sudo nmcli connection modify netplan-wlan0-7460FA91A6DA-5G ipv6.method disabled` → `nmcli connection up` を打ち、Wi-Fi の IPv6 を止めた。これで通信はすべて LTE、ドングルを抜けば Wi-Fi の IPv4。送ってから受け取るまで約1秒になった
 - **LINE からの確認**（09:25）：本人が LINE Developers の Webhook URL を Workers の `/callback` に替え、LINE から送った。1通目は Workers に貯まらなかった。メンションがなかった（Workers は `REPLY_FILTER=mention` で、メンションのない文を貯めない。今までの Pi と同じ動き）か、Webhook の差し替えの前だったと思われるが、Workers のログを見始める前だったので確かめていない。メンションをつけた2通目は、09:25:43 に Workers が受けて貯め、09:26:04 に Pi が受け取った（自宅では IPv6 の待ちで約20秒かかる）
 - **残ること**：Pi が7日より長く止まると、貯めたお便りは消える（`RETENTION_DAYS`）。Workers 自体が止まったときのお便りは失われる。Pi が止まっているあいだ、家族には「まだ届いていない」ことが伝わらない
 - **戻し方**：Pi の `.env` を `KOE_INBOX_MODE=tunnel` にし、`systemctl --user enable --now koe-tunnel` と `systemctl --user restart koe-dayori`。`app/tunnel.py` が LINE の Webhook URL を trycloudflare に書き戻す
