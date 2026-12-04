@@ -41,7 +41,9 @@ def main():
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     sig = base64.b64encode(hmac.new(config.LINE_CHANNEL_SECRET.encode(), body, hashlib.sha256).digest()).decode()
     req = urllib.request.Request(args.url, data=body, method="POST",
-                                 headers={"X-Line-Signature": sig, "Content-Type": "application/json"})
+                                 # Cloudflare（workers.dev）は Python-urllib の名乗りを 403（error 1010）で断るので名乗りを替える
+                                 headers={"X-Line-Signature": sig, "Content-Type": "application/json",
+                                          "User-Agent": "koe-dayori"})
     with urllib.request.urlopen(req) as res:
         print(f"送りました: {res.status}")
 
