@@ -4,6 +4,7 @@
 """
 
 import logging
+import threading
 import uuid
 from datetime import datetime
 
@@ -21,7 +22,16 @@ def add(db, kind, text, now=None):
     db.commit()
 
 
+# 「聞きました」はお便りを聞いた直後に、ほかの知らせは定期の仕事で送る。同じ1件を2回送らないよう順に進める
+_flush_lock = threading.Lock()
+
+
 def flush(db, dry_run=None):
+    with _flush_lock:
+        return _flush(db, dry_run)
+
+
+def _flush(db, dry_run):
     dry_run = config.DRY_RUN if dry_run is None else dry_run
     sent = 0
     for row in db.execute("SELECT * FROM notices WHERE status = 'queued' ORDER BY id").fetchall():

@@ -1,3 +1,4 @@
+import threading
 import wave
 from datetime import datetime
 from unittest import mock
@@ -53,6 +54,37 @@ class NotifyTest(TempDataTestCase):
             self.assertEqual(notify.flush(self.conn), 2)
         self.assertEqual([c.args[0] for c in push.call_args_list], ["聞きました", "今日の様子"])
         self.assertEqual(notify.count_by_kind(self.conn, datetime(2000, 1, 1)), {"played": 1, "daily": 1})
+
+
+class PlayedBeforeReplyTest(TempDataTestCase):
+    """「聞きました」が、そのあと話した返事より先に LINE に届く（12/5：返事が先に届いた）。"""
+
+    def test_send_flushes_notices_first(self):
+        from app import main, pipeline
+        notify.add(self.conn, "played", "👂 聞きました")
+        order = []
+
+        def handle(wav, db, **kw):
+            order.append("返事")
+            return pipeline.Result("sent")
+
+        with mock.patch.object(config, "DRY_RUN", False), \
+             mock.patch("app.line_client.push_text", side_effect=lambda text, key: order.append(text)), \
+             mock.patch("app.pipeline.handle_recording", side_effect=handle):
+            main.make_send()(self.tmp / "voice.wav")
+        self.assertEqual(order, ["👂 聞きました", "返事"])
+
+    def test_on_played_sends_right_away(self):
+        from app import main, inbox
+        from tests.helpers import letter
+        lid = letter(self.conn, "元気？", sender="たつや")
+        inbox.mark_played(self.conn, lid)
+        sent = threading.Event()
+        with mock.patch.object(config, "DRY_RUN", False), \
+             mock.patch.object(config, "NOTIFY_PLAYED", True), \
+             mock.patch("app.line_client.push_text", side_effect=lambda text, key: sent.set()):
+            main.on_played(inbox.get(self.conn, lid))
+            self.assertTrue(sent.wait(2), "「聞きました」がすぐ送られない")
 
 
 class SttModelTest(TempDataTestCase):

@@ -73,6 +73,8 @@ class Housekeeper:
 
             # 親の声：通信が切れていた分を送り直す。送れたら「送りました」と知らせる
             # （受話器を置いたときに「送れませんでした。あとでもう一度送ります」と聞いているので）
+            # 先に、たまっている知らせ（「聞きました」など）を送る。通信が戻ったとき返事が先に届かないように（12/5）
+            notify.flush(conn)
             sent, _ = outbox.flush(out, dry_run=config.DRY_RUN, retry_only=True)
             if sent and not config.DRY_RUN:
                 self.on_resent(sent, now, outbox.recent_sent_transcripts(out, sent))
@@ -138,10 +140,24 @@ def on_played(letter):
         notify.add(conn, "played", f"👂 {config.PARENT_NAME}が、{letter['sender_name']}さんのお便りを聞きました（{clock.hm(played)}）")
     finally:
         conn.close()
+    # 定期の仕事（30秒ごと）を待たずに送る。待つと、そのあと話した返事のほうが先に LINE に届いた（12/5）。
+    # 受話器の流れ（次のお便り・「ピー」）を通信で待たせないよう、裏で送る
+    threading.Thread(target=flush_notices, name="notify", daemon=True).start()
+
+
+def flush_notices():
+    conn = koe_db.connect()
+    try:
+        notify.flush(conn)
+    except Exception:
+        log.exception("知らせを送る途中で止まりました（次の回に続けます）")
+    finally:
+        conn.close()
 
 
 def make_send():
     def send(wav):
+        flush_notices()  # 「聞きました」が残っていれば、返事より先に送る（12/5）
         conn = outbox.connect()
         try:
             return pipeline.handle_recording(wav, conn, dry_run=config.DRY_RUN)
