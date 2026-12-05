@@ -2,6 +2,7 @@
 
 受話器を取る
   → 未再生のお便りがあれば、古い順に受話器から読み上げる（画面にも本文と写真を出す）
+    読み終えたら「お返事があれば、ピーのあとにどうぞ」
   → 「ピー」→ 録音（上限60秒、50秒で「もうすぐ終わります」）
 受話器を置く
   → 話していれば送る（文字起こし → Claude → LINE は送り係のスレッドで。次に受話器を取るのを待たせない）
@@ -24,6 +25,8 @@ RESULT_WORDS = {
     "sent": "送りました",
     "queued": "送れませんでした。あとでもう一度送ります",
 }
+# お便りを聞いたあと、「ピー」の前に流す。返事ができると伝え、しない人は迷わず置けるように（12/5）
+REPLY_PROMPT = "お返事があれば、ピーのあとにどうぞ"
 # 文字起こしなどで止まったとき。録音は残っていないので「あとで送る」とは言わない
 FAILED_WORDS = "うまく送れませんでした。お手数ですが、もう一度お話しください"
 # 受話器の音が出せない・録れないとき（USB 音声アダプターが抜けた など）。本体のスピーカーから伝える
@@ -78,11 +81,17 @@ class Phone:
     def _run(self):
         conn = koe_db.connect(self.db_path)
         try:
+            had_letters = bool(inbox.unplayed(conn))
             if not self._play_letters(conn):
                 if not self.hung_up.is_set():  # 置いていないのに止まった＝受話器の音が出せない
                     self._handset_trouble()
                 return
             if self.hung_up.is_set():
+                return
+            # お便りのあとは、返事ができることを伝えてから「ピー」（12/5 本人と決定）
+            if had_letters and not self.audio.say_handset(REPLY_PROMPT, self.hung_up):
+                if not self.hung_up.is_set():
+                    self._handset_trouble()
                 return
             if not self.audio.beep_handset(self.hung_up):
                 if not self.hung_up.is_set():

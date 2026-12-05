@@ -88,6 +88,7 @@ class PhoneTest(TempDataTestCase):
             "お便りが2件あります。",
             "1件目です。たつやさんから、お便りです。元気にしてる？",
             "2件目です。ゆうたさんから、お便りです。週末に行くね",
+            "お返事があれば、ピーのあとにどうぞ",  # 12/5：返事ができると伝えてから「ピー」
         ])
         self.assertEqual(inbox.unplayed(self.conn), [])
         self.assertEqual([p["sender_name"] for p in self.played], ["たつや", "ゆうた"])
@@ -104,6 +105,18 @@ class PhoneTest(TempDataTestCase):
         self.assertEqual([r["sender_name"] for r in left], ["ゆうた"])  # 途中のものは未再生のまま
         self.assertNotIn(("record",), audio.log)  # 録音しない
         self.assertEqual(self.sent, [])
+
+    def test_hang_up_during_reply_prompt(self):
+        """「お返事があれば」の途中で置いたら、「ピー」も録音もしない。お便りは聞いたことにする。"""
+        letter(self.conn, "元気にしてる？", sender="たつや")
+        audio = FakeAudio(hang_on="お返事があれば")
+        phone = self.make(audio)
+        phone.lift()
+        phone.wait_idle(2)
+        self.assertEqual(inbox.unplayed(self.conn), [])
+        self.assertNotIn(("beep",), audio.log)
+        self.assertNotIn(("record",), audio.log)
+        self.assertFalse([e for e in audio.log if e[0] == "speaker"])  # 「受話器の調子が…」と言わない
 
     def test_send_crash_does_not_promise_retry(self):
         audio = FakeAudio()
