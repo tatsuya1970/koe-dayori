@@ -41,6 +41,9 @@ PARENT_NAME = get("KOE_PARENT_NAME", "お母さん")
 # 文字起こし（U14：small か base かは実測で決める）
 WHISPER_MODEL = get("KOE_WHISPER_MODEL", "small")
 MIN_SPEECH_SECONDS = 1.0  # これより短い録音は送らない（仕様書 3.1）
+# 録音の声の大きさ（大きいほう1割の平均）がこれより小さければ、周りの音とみなして送らない（12/5）。
+# 実測：手元で話して -16、話さず置いて -30（コワーキングスペース）。親の声が小さくて送られないときは下げる
+MIN_VOICE_DBFS = float(get("KOE_MIN_VOICE_DBFS", "-24"))
 
 # Claude（U10b：役割ごとのモデルは料金と速さを実測して決める）
 SUMMARY_MODEL = get("KOE_SUMMARY_MODEL", "claude-opus-5-5")

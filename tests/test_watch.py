@@ -142,6 +142,35 @@ class PipelineSummaryTest(TempDataTestCase):
         self.assertEqual((result.status, result.summary), ("sent", "膝が痛いそうです"))
         self.assertIsInstance(result, pipeline.Result)
 
+    def _wav(self, amplitude):
+        import wave
+        wav = self.tmp / f"a{amplitude}.wav"
+        with wave.open(str(wav), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(16000)
+            w.writeframes(amplitude.to_bytes(2, "little", signed=True) * 32000)
+        return wav
+
+    def test_quiet_recording_is_not_transcribed(self):
+        """周りの話し声くらいの小さい音は、文字にせず送らない（12/5：-30 dBFS が【至急】で送られた）。"""
+        from app import outbox, pipeline, stt
+        out = outbox.connect()
+        self.addCleanup(out.close)
+        with mock.patch.object(stt, "transcribe") as tr:
+            result = pipeline.handle_recording(self._wav(1000), out)  # 約 -30 dBFS
+        self.assertEqual(result.status, "empty")
+        tr.assert_not_called()
+
+    def test_near_voice_is_transcribed(self):
+        from app import outbox, pipeline, stt
+        out = outbox.connect()
+        self.addCleanup(out.close)
+        empty = stt.Transcript(text="", duration=2, speech_seconds=0, unclear=False, elapsed=1)
+        with mock.patch.object(stt, "transcribe", return_value=empty) as tr:
+            pipeline.handle_recording(self._wav(5000), out)  # 約 -16 dBFS
+        tr.assert_called_once()
+
 
 class ChatTest(TempDataTestCase):
     """モニターの LINE のような画面：親の言葉と家族のお便りを、時刻の順に並べる。"""

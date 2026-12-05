@@ -21,6 +21,11 @@ def handle_recording(wav_path, db, *, keep_audio=False, dry_run=False):
     wav_path = Path(wav_path)
     try:
         loud = audio_level.loudness(wav_path)
+        # 12/5：手元で話すと -16 dBFS、話さず置くと周りの話し声で -30 dBFS（コワーキングスペース）。
+        # 小さい音は周りの音とみなし、文字にしない（でたらめな文が【至急】で送られた）
+        if loud is not None and loud < config.MIN_VOICE_DBFS:
+            log.info("声が小さいので送りません（声の大きさ %.1f dBFS、境目 %.0f）", loud, config.MIN_VOICE_DBFS)
+            return Result("empty")
         transcript = stt.transcribe(wav_path)
     finally:
         if not keep_audio:
