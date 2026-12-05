@@ -3,6 +3,7 @@
 import logging
 import threading
 import time
+import wave
 from dataclasses import dataclass
 
 from app import config
@@ -49,6 +50,24 @@ def preload():
     threading.Thread(target=_get_model, name="stt-preload", daemon=True).start()
 
 
+TOKENS_PER_SECOND = 12  # 日本語を速く話しても 1 秒あたりこれより少ない（余裕を見た値）
+WINDOW_SECONDS = 30      # whisper は 30 秒ずつ区切って文字にする。上限はこの1区切りごとにかかる
+
+
+def max_tokens(seconds):
+    """録音の長さから、1区切りで書き出してよい文字（トークン）の上限を決める。
+
+    12/5：お便りを聞いて置いたときの 2 秒の雑音で、文字起こしが同じ言葉を繰り返し書き続け、
+    100 秒たっても終わらなかった（CPU 340%）。長さに見合わないほど書かせない。
+    """
+    return int(min(seconds, WINDOW_SECONDS) * TOKENS_PER_SECOND) + 16
+
+
+def _seconds(wav_path):
+    with wave.open(str(wav_path), "rb") as r:
+        return r.getnframes() / r.getframerate()
+
+
 def transcribe(wav_path):
     started = time.monotonic()
     segments, info = _get_model().transcribe(
@@ -56,6 +75,10 @@ def transcribe(wav_path):
         language="ja",
         vad_filter=True,  # 無音を飛ばす。何も話さず置いたときを見分けるのにも使う
         beam_size=5,
+        # 12/5：雑音で空回りしないように。温度を上げてのやり直し（既定は 6 段）と、前の文につられるのを止める
+        temperature=0.0,
+        condition_on_previous_text=False,
+        max_new_tokens=max_tokens(_seconds(wav_path)),
     )
     segments = list(segments)
 
