@@ -81,6 +81,9 @@ def transcribe(wav_path):
         max_new_tokens=max_tokens(_seconds(wav_path)),
     )
     segments = list(segments)
+    for s in segments:  # 12/5：周りの話し声・雑音が文字になった。見分ける手がかりを残す
+        log.info("区間 %.1f〜%.1f秒 自信 %.2f 無音らしさ %.2f 圧縮率 %.2f: %s",
+                 s.start, s.end, s.avg_logprob, s.no_speech_prob, s.compression_ratio, s.text)
 
     text = "".join(s.text for s in segments).strip()
     speech = sum(s.end - s.start for s in segments)
