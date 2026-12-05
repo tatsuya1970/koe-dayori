@@ -117,16 +117,21 @@ class Audio:
 
 
 def cut_wav(path, seconds):
-    """WAV の頭から seconds 秒だけ残し、後ろを捨てる。残った長さ（秒）を返す。"""
+    """WAV の頭から seconds 秒だけ残し、後ろを捨てる。残った長さ（秒）を返す。
+
+    arecord を SIGINT で止めると、見出しの長さが書き直されないことがある（12/5 実機：67108秒と出た）。
+    見出しの長さは信じず、中身を最後まで読んで数える。書き直すので見出しも正しくなる。
+    """
     with wave.open(str(path), "rb") as r:
         params = r.getparams()
         rate = r.getframerate()
-        total = r.getnframes()
-        keep = max(0, min(total, int(seconds * rate)))
-        frames = r.readframes(keep)
+        frame_size = r.getsampwidth() * r.getnchannels()
+        data = r.readframes(r.getnframes())
+    total = len(data) // frame_size
+    keep = max(0, min(total, int(seconds * rate)))
+    with wave.open(str(path), "wb") as w:
+        w.setparams(params)
+        w.writeframes(data[:keep * frame_size])
     if keep < total:
-        with wave.open(str(path), "wb") as w:
-            w.setparams(params)
-            w.writeframes(frames)
         log.info("受話器を置いたあとの音を切りました（%.1f秒 → %.1f秒）", total / rate, keep / rate)
     return keep / rate

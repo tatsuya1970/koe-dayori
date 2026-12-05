@@ -44,6 +44,17 @@ class CutWavTest(unittest.TestCase):
         self.assertAlmostEqual(audio.cut_wav(self.wav, 5.0), 1.0, places=3)
         self.assertAlmostEqual(length(self.wav), 1.0, places=3)
 
+    def test_wrong_header_length(self):
+        """arecord を止めたとき、見出しの長さが書き直されていない WAV（実機で 67108秒と出た）。"""
+        make_wav(self.wav, 3.0)
+        raw = bytearray(self.wav.read_bytes())
+        raw[40:44] = (0x7FFFFFFF).to_bytes(4, "little")  # data の長さを最大に
+        self.wav.write_bytes(bytes(raw))
+        with self.assertLogs(audio.log, "INFO") as logs:
+            self.assertAlmostEqual(audio.cut_wav(self.wav, 1.5), 1.5, places=3)
+        self.assertIn("3.0秒 → 1.5秒", logs.output[0])
+        self.assertAlmostEqual(length(self.wav), 1.5, places=3)
+
     def test_negative_keeps_nothing(self):
         make_wav(self.wav, 1.0)
         self.assertEqual(audio.cut_wav(self.wav, -0.5), 0)
