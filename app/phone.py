@@ -45,6 +45,7 @@ class Phone:
         self.db_path = db_path
         self.hung_up = threading.Event()
         self.hung_up.set()  # 初めは置いてある
+        self.placed_at = None  # 受話器を置いた最初の瞬間（time.monotonic）。hook が入れる
         self._session = None
         self._lock = threading.Lock()
         self._outgoing = queue.Queue()
@@ -59,6 +60,7 @@ class Phone:
                 self.hung_up.set()
                 self._session.join(timeout=2)
             self.hung_up.clear()
+            self.placed_at = None
             self._session = threading.Thread(target=self._run, name="session", daemon=True)
             self._session.start()
 
@@ -92,7 +94,11 @@ class Phone:
                 limit=config.RECORD_LIMIT_SECONDS,
                 warn_at=config.RECORD_WARN_SECONDS,
                 on_warn=lambda: self.audio.say_handset("もうすぐ終わります", self.hung_up),
+                placed_at=lambda: self.placed_at,  # 置いたあとの音は送らない（12/5）
             )
+            if reason == "empty":
+                wav.unlink(missing_ok=True)
+                return
             if reason == "error" or not wav.exists():
                 self._handset_trouble()  # 録れていないものは送らない
                 return

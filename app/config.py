@@ -118,6 +118,9 @@ SENSOR_GPIO = int(get("KOE_SENSOR_GPIO", "27"))
 # 押しボタン版（押す＝取る）は 1。黒電話は配線しだいなので実機で確かめる
 HOOK_PRESSED_IS_OFF_HOOK = _flag("KOE_HOOK_PRESSED_IS_OFF_HOOK", "1")
 HOOK_SETTLE_SECONDS = 0.3  # 受話器を置いたと決めるまでの時間（置き直しで切れないように）
+# 受話器を置いた瞬間より、さらにこれだけ手前で録音を切る（置くときの「ガチャ」と、録音の始まりの遅れの分）
+HOOK_CUT_MARGIN_SECONDS = float(get("KOE_HOOK_CUT_MARGIN_SECONDS", "0.3"))
+MIN_RECORD_SECONDS = 0.3  # 切ったあとこれより短ければ、話していないとみなして送らない
 
 # 音（ALSA のデバイス名。`aplay -l` / `arecord -l` で調べて .env に書く）
 HANDSET_PLAY_DEVICE = get("KOE_HANDSET_PLAY_DEVICE", "default")

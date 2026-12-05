@@ -11,6 +11,7 @@ import signal
 import subprocess
 import threading
 import time
+import wave
 
 from app import config, sounds, tts
 
@@ -66,11 +67,16 @@ class Audio:
 
     # ---- 録音 ----
 
-    def record(self, path, stop, limit, warn_at=None, on_warn=None):
+    def record(self, path, stop, limit, warn_at=None, on_warn=None, placed_at=None):
         """16kHz・モノラル・WAV で録る。
 
         受話器を置いたら 'hangup'、上限に達したら 'limit'、
         arecord が自分で終わってしまったら（デバイスがない など）'error' を返す。
+        置いたあとを切り捨てたら声が残らなかったときは 'empty'（送らない）。
+
+        placed_at：受話器を置いた最初の瞬間（time.monotonic）を返す関数。
+        「置いた」と決めるまで少し待つあいだ（HOOK_SETTLE_SECONDS）も録音は続くので、
+        その瞬間より後の音は録音から切り捨てる（12/5：置いたあとの声が入って送られた）。
         """
         proc = subprocess.Popen([
             "arecord", "-q", "-D", self.handset_rec,
@@ -100,4 +106,27 @@ class Audio:
             log.error("録音が止まりました（終了コード %s）。マイクのデバイス名（%s）を確かめてください",
                       proc.returncode, self.handset_rec)
             return "error"
+        if reason == "hangup" and placed_at is not None:
+            placed = placed_at()
+            if placed is not None:
+                keep = placed - started - config.HOOK_CUT_MARGIN_SECONDS
+                kept = cut_wav(path, keep)
+                if kept < config.MIN_RECORD_SECONDS:
+                    return "empty"
         return reason
+
+
+def cut_wav(path, seconds):
+    """WAV の頭から seconds 秒だけ残し、後ろを捨てる。残った長さ（秒）を返す。"""
+    with wave.open(str(path), "rb") as r:
+        params = r.getparams()
+        rate = r.getframerate()
+        total = r.getnframes()
+        keep = max(0, min(total, int(seconds * rate)))
+        frames = r.readframes(keep)
+    if keep < total:
+        with wave.open(str(path), "wb") as w:
+            w.setparams(params)
+            w.writeframes(frames)
+        log.info("受話器を置いたあとの音を切りました（%.1f秒 → %.1f秒）", total / rate, keep / rate)
+    return keep / rate

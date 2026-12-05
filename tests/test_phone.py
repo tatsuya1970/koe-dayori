@@ -26,7 +26,7 @@ class FakeAudio:
         self.log.append(("beep",))
         return True
 
-    def record(self, path, stop, limit, warn_at=None, on_warn=None):
+    def record(self, path, stop, limit, warn_at=None, on_warn=None, placed_at=None):
         self.log.append(("record",))
         path.write_bytes(b"RIFF")
         self.recording.set()
@@ -139,7 +139,7 @@ class PhoneTest(TempDataTestCase):
 class LimitTest(TempDataTestCase):
     def test_beep_at_limit(self):
         audio = FakeAudio()
-        audio.record = lambda path, stop, limit, warn_at=None, on_warn=None: (path.write_bytes(b""), "limit")[1]
+        audio.record = lambda path, stop, limit, warn_at=None, on_warn=None, placed_at=None: (path.write_bytes(b""), "limit")[1]
         phone = Phone(audio, send=lambda wav: pipeline.Result("sent"))
         with mock.patch.object(config, "RECORD_LIMIT_SECONDS", 1):
             phone.lift()
@@ -153,13 +153,32 @@ class HandsetTroubleTest(TempDataTestCase):
 
     def test_record_error_is_not_sent(self):
         audio = FakeAudio()
-        audio.record = lambda path, stop, limit, warn_at=None, on_warn=None: "error"
+        audio.record = lambda path, stop, limit, warn_at=None, on_warn=None, placed_at=None: "error"
         sent = []
         phone = Phone(audio, send=sent.append)
         phone.lift()
         phone.wait_idle(2)
         self.assertEqual(sent, [])
         self.assertIn(("speaker", "受話器の調子がよくないようです。いったん置いて、もう一度取ってください"), audio.log)
+
+    def test_nothing_left_after_cut_is_not_sent(self):
+        """受話器を置いたあとの音を切ったら何も残らなかった：送らず、何も言わない（12/5）。"""
+        audio = FakeAudio()
+        seen = []
+
+        def record(path, stop, limit, warn_at=None, on_warn=None, placed_at=None):
+            seen.append(placed_at())
+            path.write_bytes(b"RIFF")
+            return "empty"
+
+        audio.record = record
+        sent = []
+        phone = Phone(audio, send=sent.append)
+        phone.lift()
+        phone.wait_idle(2)
+        self.assertEqual(sent, [])
+        self.assertEqual(seen, [None])  # 取った直後は「置いた瞬間」がない
+        self.assertNotIn("speaker", [e[0] for e in audio.log])
 
     def test_playback_failure_keeps_letter_unplayed(self):
         letter(self.conn, "元気？", sender="たつや")
